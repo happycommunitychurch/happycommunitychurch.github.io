@@ -1,3 +1,5 @@
+const extraLinks28={"2026-05-14-ae607eac26dc": "740PQu2EyBI", "2024-02-04-9c9aa050472c": "LCe3eSMrGJs", "2023-08-10-b62ff91cfa0e": "_gdX4MTmcDw", "2023-04-16-188a07005b8a": "WtwFmJMF4rU", "2022-10-19-3705c683d618": "i_MAejBMWjs", "2022-09-17-815011fd521f": "BiJRWmc0Xd4", "2022-05-27-9082b6bbc8b7": "R75gTwkfEcU", "2020-08-20-fabab3975612": "90AKkV0fz9E", "2020-05-28-6a53a93fe79d": "oVYlHymdaSY", "2019-12-15-bbbf1771f798": "4kQnqgNDypA"};
+for(const doc of DATA.docs){const id=extraLinks28[doc.id];if(id&&!doc.videoIds.length)doc.videoIds.push(id)}
 const $=id=>document.getElementById(id);
 let mode='docs',limit=24,shown=[];
 const el=(tag,cls,txt)=>{let n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
