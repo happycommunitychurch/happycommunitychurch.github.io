@@ -1,3 +1,19 @@
+// YouTube 공개일(한국 시간)과 원고 제목·성경 본문 대조
+for(const [id,date,key] of [
+ ['yB7FwN9Rgh0','2025-11-23','2025-11-23-11dfd9774ae7'],
+ ['H4I9o1KqPp4','2023-10-29','2023-10-29-d57b33b7c4a4'],
+ ['FB7FeTNNQUU','2021-08-29','2021-08-30-97f005a63782']
+]){
+ const video=DATA.videos.find(v=>v.id===id),doc=DATA.docs.find(d=>d.id===key);
+ if(!video||!doc)continue;
+ video.date=date;
+ if(id==='FB7FeTNNQUU'){
+  const previous=DATA.docs.find(d=>d.id==='2021-09-05-eac714d5c040');
+  if(previous)previous.videoIds=previous.videoIds.filter(v=>v!==id);
+ }
+ if(!doc.videoIds.includes(id))doc.videoIds.push(id);
+}
+DATA.videos.sort((a,b)=>(/^\d/.test(b.date)?b.date:'').localeCompare(/^\d/.test(a.date)?a.date:''));
 const extraLinks28={"2026-05-14-ae607eac26dc": "740PQu2EyBI", "2024-02-04-9c9aa050472c": "LCe3eSMrGJs", "2023-08-10-b62ff91cfa0e": "_gdX4MTmcDw", "2023-04-16-188a07005b8a": "WtwFmJMF4rU", "2022-10-19-3705c683d618": "i_MAejBMWjs", "2022-09-17-815011fd521f": "BiJRWmc0Xd4", "2022-05-27-9082b6bbc8b7": "R75gTwkfEcU", "2020-08-20-fabab3975612": "90AKkV0fz9E", "2020-05-28-6a53a93fe79d": "oVYlHymdaSY", "2019-12-15-bbbf1771f798": "4kQnqgNDypA"};
 for(const doc of DATA.docs){const id=extraLinks28[doc.id];if(id&&!doc.videoIds.length)doc.videoIds.push(id)}
 const $=id=>document.getElementById(id);
