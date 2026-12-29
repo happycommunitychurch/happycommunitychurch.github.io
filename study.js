@@ -1,4 +1,5 @@
 (()=>{
+studies26=STUDY;cache26.clear();if($('search').value)render();
 const views=['graph','clean','essay','reflection','original']
 if(location.hash.startsWith('#map'))history.replaceState(null,'','#study')
 const data=DATA.docs.filter(d=>STUDY[d.id]),S=d=>STUDY[d.id],box=$('reading'),reader=$('reader'),button=(t,fn)=>{let b=el('button','',t);b.onclick=fn;return b};
@@ -8,14 +9,14 @@ page.innerHTML='<div class="intro"><div><small>전체 연도　/　설교 분석
 let topic='',modal=false;const input=page.querySelector('input'),list=page.querySelector('.studylist'),chips=page.querySelector('.topics');
 const tags=[...new Set(data.flatMap(d=>S(d).t))].sort((a,b)=>data.filter(d=>S(d).t.includes(b)).length-data.filter(d=>S(d).t.includes(a)).length);
 function renderStudy(){
- const results=data.filter(d=>(!topic||S(d).t.includes(topic))&&(!input.value||norm([d.title,d.body,S(d).m,S(d).q,...S(d).post,S(d).title,...S(d).t,...S(d).people].join(' ')).includes(norm(input.value))));
+ const results=rank26(data.filter(d=>!topic||S(d).t.includes(topic)),input.value);
  page.querySelector('.total').textContent='수정일 기준 · '+results.length+'건　/　설교 제목을 선택해 살펴보세요.';
  list.replaceChildren();for(let d of results){let s=S(d),a=el('a','studyrow');a.href='#study/'+d.id;a.append(el('small','',d.modified),el('b','',s.title),el('span','',s.t.join(' · ')),el('span','','↗'));a.querySelector('b').append(el('em','',s.m));list.append(a)}
  if(!results.length)list.append(el('p','','다른 주제를 선택하거나 검색어를 줄여 보세요.'));
 }
 input.oninput=renderStudy;let expanded=false;
 function filters(){chips.replaceChildren();for(let t of ['',...tags.slice(0,expanded?tags.length:8)]){let b=button(t||'전체',()=>{topic=t;filters();renderStudy()});b.setAttribute('aria-pressed',t===topic);chips.append(b)}chips.append(button(expanded?'접기 −':'더 보기 +',()=>{expanded=!expanded;filters()}))}
-function show(){
+function show(){feature26.hidden=true;
  const keep=location.hash;$('docsTab').click();history.replaceState(null,'',keep);page.hidden=false;tab.setAttribute('aria-selected','true');$('docsTab').setAttribute('aria-selected','false');for(let sel of ['.filters','#grid','#result','.note','#more'])document.querySelector(sel).hidden=true;filters();renderStudy()
 }
 for(let t of document.querySelectorAll('.tabs button'))if(t!==tab)t.addEventListener('click',()=>{for(const sel of ['.filters','#grid','#result','.note'])document.querySelector(sel).hidden=false;page.hidden=true;tab.setAttribute('aria-selected','false');if(location.hash==='#study')history.replaceState(null,'','#library')});
@@ -111,7 +112,7 @@ function open(d,view=0){
  if(view===1){pane.append(el('p','meta','공개 원고에서 예배 진행 안내와 반복 기호 등을 자동으로 정리했습니다. 문단 번호로 인용 위치를 확인할 수 있습니다.'));s.p.forEach((x,j)=>{let p=el('p','paragraph',x);p.id='para'+j;p.prepend(el('small','',String(j+1).padStart(2,'0')));pane.append(p)})}
  if(view===2){
  const article=el('section','essay');
- article.append(el('small','',(s.bible?'성경 본문 묵상 · 설교 본문 미수록':'신학 에세이 · 원고를 바탕으로 쓴 해설')+'　/　'+s.post.join('').length+'자'),...s.post.map((t,i)=>el('p',i===s.quote?'quote':'',t)),button('묵상으로 이어가기 →',()=>open(d,3)));pane.append(article)
+ article.append(el('small','',(s.bible?'성경 본문 묵상 · 설교 본문 미수록':'신학 에세이 · 설교 원고를 바탕으로 편집')+'　/　'+s.post.join('').length+'자'),...s.post.map((t,i)=>el('p',i===s.quote?'quote':'',t)),button('묵상으로 이어가기 →',()=>open(d,3)));pane.append(article)
   }
  if(view===3){pane.append(el('h3','','말씀에 머물기'),excerpt(s.e[Math.floor(s.e.length/2)]),el('h3','','나에게 묻기'),el('p','question',s.q),el('h3','','오늘의 실천'),el('p','','질문에 떠오른 한 장면을 적어 보세요. 그 자리에서 다르게 할 행동 하나와 실천할 시간을 정하고 저녁에 돌아보세요.'));
  let note=el('textarea');note.placeholder='내 대답과 기도를 적어 보세요.';note.setAttribute('aria-label','개인 묵상');let key='reflection-'+d.id,info=el('div','meta','이 브라우저에만 저장됩니다.');try{note.value=localStorage.getItem(key)||''}catch{}note.oninput=()=>{try{localStorage.setItem(key,note.value);info.textContent='이 브라우저에 저장했습니다.'}catch{info.textContent='저장할 수 없습니다. 내용을 복사해 주세요.'}};pane.append(note,info)}

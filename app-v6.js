@@ -2,7 +2,33 @@ const $=id=>document.getElementById(id);
 let mode='docs',limit=24,shown=[];
 const el=(tag,cls,txt)=>{let n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
 const link=(id,label,cls='action')=>{let a=el('a',cls,label);a.href='https://www.youtube.com/watch?v='+encodeURIComponent(id);a.target='_blank';a.rel='noopener noreferrer';return a};
-const norm=s=>s.toLowerCase().replace(/\s/g,'');
+const norm=s=>s.normalize('NFC').toLowerCase().replace(/[^가-힣a-z0-9]/g,'');
+const peter='2020-02-23-4e79438adad9',featuredVideo='QrHAeoDyjW4';
+const videoById=new Map(DATA.videos.map(v=>[v.id,v]));
+let studies26={},cache26=new Map();
+function titles26(d){
+ const docs=d.videoIds?[d]:related.get(d.id)||[];
+ return [d.title,...docs.flatMap(x=>[x.title,studies26[x.id]?.title,...x.videoIds.map(i=>videoById.get(i)?.title),...(x.id===peter?['불을 쬐는 베드로','불을 쬐던 베드로','불 쬐던 베드로','불을 쬐던 베드로 신앙 에세이']:[])])].filter(Boolean)
+}
+function rank26(arr,raw){
+ let q=norm(raw);if(!q)return arr;
+ const terms=raw.split(/\s+/).map(norm).filter(Boolean);
+ return arr.map(d=>{
+ let idx=cache26.get(d.id);
+ if(!idx){
+ const names=titles26(d).map(norm),docs=d.videoIds?[d]:related.get(d.id)||[];
+ const all=norm([d.date,...docs.flatMap(x=>{let s=studies26[x.id];return [x.modified,x.body,s?.m,s?.q,...s?.post||[],...s?.t||[],...s?.people||[]]})].join(' '));
+ idx={names,all};cache26.set(d.id,idx)
+ }
+ const {names,all}=idx;
+ const score=names.includes(q)?5:names.some(t=>t.includes(q))?4:terms.every(k=>names.some(t=>t.includes(k)))?3:all.includes(q)?2:terms.every(k=>all.includes(k)||names.some(t=>t.includes(k)))?1:0;
+ return {d,score}
+ }).filter(x=>x.score).sort((a,b)=>b.score-a.score).map(x=>x.d)
+}
+const feature26=el('aside','featured26');
+feature26.innerHTML='<div><small>대표 설교　·　요한복음 18장</small><h2>불을 쬐던 베드로</h2><p>이 사람이 지금 손이 시려서 불을 쬐고 있겠습니까?</p></div><div class="actions"><a class="action primary" href="https://www.youtube.com/watch?v=QrHAeoDyjW4" target="_blank" rel="noopener noreferrer">영상 보기 ↗</a><a class="action" href="/2020/0223/essay/">신학 에세이</a></div>';
+$('grid').before(feature26);
+
 const serviceNames={"ziPx3RihSIU": "오전 설교", "0EedZpHZuFM": "오후 강해", "EZf3uncQtTo": "1부 설교", "ZzdZN9MvLw4": "2부 강해"};function videoLabel(id){const v=DATA.videos.find(x=>x.id===id);return (serviceNames[id]||'YouTube')+' · '+v.title}
 const related=new Map();
 for(const doc of DATA.docs){
@@ -12,7 +38,7 @@ function manuscript(doc,label){
  const a=el('a','action',label);a.href='#doc-'+doc.id;return a
 }
 function readDoc(d){
- const box=$('reading');box.replaceChildren();box.append(el('div','meta','Pages 수정일 '+d.modified),el('h2','reading-title',d.title));
+ const box=$('reading');box.replaceChildren();box.append(el('div','meta','Pages 수정일 '+d.modified),el('h2','reading-title',d.id===peter?'불을 쬐던 베드로':d.title));
  d.videoIds.forEach(id=>{let v=DATA.videos.find(x=>x.id===id);if(v)box.append(link(id,videoLabel(id)))});
  box.append(el('div','bodytext',d.body));showReading();
 }
@@ -21,19 +47,19 @@ function card(d){
  if(mode==='videos'){
   let t=link(d.id,'','thumb'),im=el('img');im.alt='';im.loading='lazy';im.src='https://i.ytimg.com/vi/'+encodeURIComponent(d.id)+'/hqdefault.jpg';im.onerror=()=>im.remove();t.setAttribute('aria-label',d.title+' YouTube에서 보기');let p=el('span','play');p.append(el('b','','▶'));t.append(im,p);a.append(t);
   c.append(el('div','meta',d.date+' · '+d.kind),el('h3','',d.title));let act=el('div','actions');act.append(link(d.id,'YouTube에서 보기','action primary'));for(const doc of related.get(d.id)||[])act.append(manuscript(doc,related.get(d.id).length>1?'원고 · '+doc.modified+' 수정':serviceNames[d.id]?serviceNames[d.id]+' 원고':'원고 읽기'));
- c.append(act);
+ if(d.id===featuredVideo){const e=el('a','action','신학 에세이');e.href='/2020/0223/essay/';act.append(e)} c.append(act);
  }else{
-  c.append(el('div','meta','Pages 수정일 '+d.modified),el('h3','',d.title),el('p','',d.body.replace(/\s+/g,' ').slice(0,110)+'…'));
+  c.append(el('div','meta','Pages 수정일 '+d.modified),el('h3','',d.id===peter?'불을 쬐던 베드로':d.title),el('p','',d.body.replace(/\s+/g,' ').slice(0,110)+'…'));
   let act=el('div','actions');act.append(manuscript(d,'원고 읽기'));d.videoIds.forEach((id,i)=>act.append(link(id,videoLabel(id))));c.append(act);
  }a.append(c);return a;
 }
 function render(){
  let q=norm($('search').value),year=$('year').value,kind=$('kind').value;
  let arr=mode==='docs'?DATA.docs:DATA.videos;
- shown=arr.filter(d=>(!year||(d.modified||d.date).startsWith(year))&&(!q||norm([d.title,d.body||'',d.modified||d.date].join(' ')).includes(q))&&(mode!=='videos'||!kind||d.kind===kind));
+ feature26.hidden=!!(q||year||(kind&&kind!=='설교 영상')||mode!=='videos');shown=rank26(arr.filter(d=>(!year||(d.modified||d.date).startsWith(year))&&(mode!=='videos'||!kind||d.kind===kind)),$('search').value);
  $('grid').replaceChildren(...shown.slice(0,limit).map(card));$('result').textContent=shown.length+'개 중 '+Math.min(limit,shown.length)+'개 표시';$('more').hidden=limit>=shown.length;
 }
-function switchMode(m){if(mode!==m)$('search').value='';mode=m;limit=24;const years=[...new Set((m==='docs'?DATA.docs:DATA.videos).map(d=>d.modified||d.date).map(d=>d.startsWith('20')?d.slice(0,4):d))].sort().reverse();$('year').replaceChildren(new Option('전체',''),...years.map(y=>new Option(y,y)));$('docsTab').setAttribute('aria-selected',m==='docs');$('videosTab').setAttribute('aria-selected',m==='videos');$('kindWrap').hidden=m!=='videos';$('search').placeholder=m==='docs'?'제목, 성경 본문, 원고 내용 검색':'영상 제목 검색';$('kind').value=m==='videos'?'설교 영상':'';render()}
+function switchMode(m){if(mode!==m)$('search').value='';mode=m;limit=24;const years=[...new Set((m==='docs'?DATA.docs:DATA.videos).map(d=>d.modified||d.date).map(d=>d.startsWith('20')?d.slice(0,4):d))].sort().reverse();$('year').replaceChildren(new Option('전체',''),...years.map(y=>new Option(y,y)));$('docsTab').setAttribute('aria-selected',m==='docs');$('videosTab').setAttribute('aria-selected',m==='videos');$('kindWrap').hidden=m!=='videos';$('search').placeholder=m==='docs'?'제목, 성경 본문, 원고 내용 검색':'설교 제목, 본문, 에세이 검색';$('kind').value=m==='videos'?'설교 영상':'';render()}
 $('docsTab').onclick=()=>switchMode('docs');$('videosTab').onclick=()=>switchMode('videos');['search','year','kind'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',()=>{limit=24;render()}));$('more').onclick=()=>{limit+=24;render()};history.scrollRestoration='manual';
 let sessionDepth=0,listPos=0,listHash='',depth=0;
 function showReading(){
