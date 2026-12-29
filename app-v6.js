@@ -26,7 +26,20 @@ function rank26(arr,raw){
  }).filter(x=>x.score).sort((a,b)=>b.score-a.score).map(x=>x.d)
 }
 const feature26=el('aside','featured26');
-feature26.innerHTML='<div><small>대표 설교　·　요한복음 18장</small><h2>불을 쬐던 베드로</h2><p>이 사람이 지금 손이 시려서 불을 쬐고 있겠습니까?</p></div><div class="actions"><a class="action primary" href="https://www.youtube.com/watch?v=QrHAeoDyjW4" target="_blank" rel="noopener noreferrer">영상 보기 ↗</a><a class="action" href="/2020/0223/essay/">신학 에세이</a></div>';
+document.addEventListener('DOMContentLoaded',()=>{
+ const candidates=DATA.docs.filter(d=>d.videoIds.length===1 && videoById.get(d.videoIds[0])?.kind==='설교 영상' && studies26[d.id]?.post?.length && !studies26[d.id].bible && sharePaths.has('#study/'+d.id+'/essay'));
+ if(!candidates.length){feature26.remove();return}
+ let last;
+ try{last=sessionStorage.getItem('lastSermon')}catch{}
+ const pool=candidates.length>1?candidates.filter(d=>d.id!==last):candidates;
+ const doc=pool[Math.floor(Math.random()*pool.length)], study=studies26[doc.id], video=videoById.get(doc.videoIds[0]);
+ try{sessionStorage.setItem('lastSermon',doc.id)}catch{}
+ const intro=el('div'),actions=el('div','actions'),essay=el('a','action','신학 에세이');
+ intro.append(el('small','','다시 듣는 설교'+(/^\d{4}-/.test(video.date)?'　·　'+video.date:'')),el('h2','',study.title||video.title),el('p','',study.m));
+ essay.href=sharePaths.get('#study/'+doc.id+'/essay');
+ actions.append(link(video.id,'영상 보기 ↗','action primary'),essay);
+ feature26.replaceChildren(intro,actions);
+});
 $('grid').before(feature26);
 
 const serviceNames={"ziPx3RihSIU": "오전 설교", "0EedZpHZuFM": "오후 강해", "EZf3uncQtTo": "1부 설교", "ZzdZN9MvLw4": "2부 강해"};function videoLabel(id){const v=DATA.videos.find(x=>x.id===id);return (serviceNames[id]||'YouTube')+' · '+v.title}
