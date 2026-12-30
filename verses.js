@@ -110,41 +110,63 @@ function pick(b,c,scroll){
   const a=el('a');a.href='#doc-'+d.id
   a.append(el('small','',d.modified),el('strong','',STUDY[d.id]?.title||d.title),el('em','',[...refs].join(', ')+' ↗'));out.append(a)
  }
- hover.textContent=label(b,c)+'　·　'+map.size+'편'
- if(scroll)out.querySelector('h3').scrollIntoView({block:'nearest',behavior:'instant'})
+ hover.querySelector('strong').textContent=label(b,c)+'　·　'+map.size+'편'
+ if(!map.size)out.append(el('p','','이 장을 인용한 원고가 없습니다.'))
 }
+const css=el('style','',`
+.bmgrid{max-height:none;overflow:visible;padding:14px 0}
+.bmgrid .bmin{min-width:0;grid-template-columns:repeat(var(--cols),minmax(0,1fr));padding:0;gap:3px}
+.bmgrid .bmin button.strip{display:flex;flex-direction:column;height:auto;gap:7px;align-items:stretch;background:white;color:var(--ink);font-weight:600;min-width:0}
+.bmgrid .strip span{display:block;position:static;height:36px;writing-mode:vertical-rl;align-content:center;line-height:1;margin:auto}
+.bmgrid .strip i{display:block;height:156px}
+.bmgrid .bmin.zoom{grid-template-columns:repeat(auto-fit,minmax(34px,1fr));gap:5px}
+.bmgrid .zoom button{font-size:13px;font-weight:600;height:34px}
+.bmgrid .zoom button[aria-pressed=true]{outline-offset:1px}
+.bmback{border:none;background:var(--sky);color:var(--accent);padding:6px 12px;border-radius:5px;margin-right:12px;font-size:13px}
+.bmhover{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+@media(max-width:1120px){.bmgrid .bmin:not(.zoom){grid-template-columns:repeat(22,1fr);row-gap:12px}.bmgrid .strip i{height:86px}.bmgrid .strip span{height:auto;writing-mode:horizontal-tb}}
+@media(max-width:680px){.bmgrid .bmin:not(.zoom){grid-template-columns:repeat(11,1fr)}.bmgrid .strip i{height:54px}.bmgrid .bmin.zoom{grid-template-columns:repeat(10,1fr);gap:4px}.bmgrid .zoom button{font-size:12px;height:30px}}
+`)
+root.append(css)
+const desc=q('.bmgrid + p'),shade=n=>n?Math.min(5,1+Math.floor(Math.log2(n))):0
 function draw(){
  const list=names.map((_,i)=>i).filter(i=>!zone||(zone===1?i<39:i>=39))
  const visible=list.flatMap(i=>cells[i]),total=new Set(visible.flatMap(m=>[...m.keys()])).size
- q('.bmhead small').textContent='데모　/　인용 원고 '+total+'편　·　'+visible.filter(m=>m.size).length.toLocaleString('ko-KR')+'개 장 인용'
+ q('.bmhead small').textContent='인용 원고 '+total+'편　·　'+visible.filter(m=>m.size).length.toLocaleString('ko-KR')+'개 장 인용'
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',zone===i))
- grid.style.setProperty('--cols',list.length);grid.replaceChildren(el('b','','장'))
- for(const i of list){const h=el('b','',short[i]);h.title=names[i];grid.append(h)}
- let top=0,sel
- for(let c=1;c<=Math.max(...list.map(i=>lengths[i].length));c++){
-  grid.append(el('span','',c))
-  for(const i of list){
-   const m=cells[i][c-1],n=m?.size||0,k=el(n?'button':'i')
-   if(m){
-    k.style.background=colors[n?Math.min(5,1+Math.floor(Math.log2(n))):0]
-    k.title=label(i,c)+' · '+n+'편';k.onmouseenter=()=>hover.textContent=k.title
-    if(n){k.dataset.pos=i+'-'+c;k.setAttribute('aria-label',k.title);k.onclick=()=>pick(i,c,true);k.onfocus=k.onmouseenter;if(n>top){top=n;sel=[i,c]}}
-   }
-   grid.append(k)
-  }
+ grid.classList.remove('zoom');grid.style.setProperty('--cols',list.length);grid.replaceChildren();out.replaceChildren()
+ if(book.value!==''){zoom(+book.value);return}
+ const hint='성경 한 권을 누르면 장별 인용 원고 수를 확대해 볼 수 있습니다.'
+ hover.textContent=hint
+ desc.textContent='각 띠는 한 권입니다. 위에서 아래로 첫 장부터 마지막 장까지 같은 높이 안에 담았습니다. 진한 파란색일수록 인용한 원고가 많고, 회색은 인용이 없는 장입니다.'
+ for(const i of list){
+  const a=cells[i],k=el('button','strip'),band=el('i'),size=new Set(a.flatMap(m=>[...m.keys()])).size
+  const info=names[i]+' · 원고 '+size+'편 · '+a.length+(i===18?'편':'장')+' 중 '+a.filter(m=>m.size).length+(i===18?'편':'장')+' 인용'
+  band.style.background=a.length===1?colors[shade(a[0].size)]:'linear-gradient(to bottom,'+a.map((m,j)=>colors[shade(m.size)]+' '+(100*j/a.length)+'% '+(100*(j+1)/a.length)+'%').join(',')+')'
+  k.title=info;k.dataset.book=i;k.setAttribute('aria-label',info+' 확대');k.append(el('span','',short[i]),band)
+  k.onfocus=k.onmouseenter=()=>hover.textContent=info
+  k.onmouseleave=k.onblur=()=>{if(book.value==='')hover.textContent=hint}
+  k.onclick=()=>{book.value=i;zoom(i);hover.querySelector('button').focus({preventScroll:true})}
+  grid.append(k)
  }
- wrap.scrollTop=wrap.scrollLeft=0;out.replaceChildren();hover.textContent='이 범위에서는 인용 표기를 찾지 못했습니다.'
- if(sel)pick(...sel,false)
+}
+function zoom(i){
+ const a=cells[i],max=Math.max(...a.map(m=>m.size)),back=el('button','bmback','← 전체 보기')
+ back.onclick=()=>{book.value='';draw();grid.querySelector('[data-book="'+i+'"]').focus({preventScroll:true})}
+ const status=el('strong')
+ hover.replaceChildren(back,status)
+ grid.classList.add('zoom');grid.replaceChildren();out.replaceChildren()
+ desc.textContent='숫자는 '+(i===18?'시편의 편':'장')+' 번호입니다. 원하는 번호를 누르면 아래에 인용 구절과 원고가 표시됩니다.'
+ a.forEach((m,j)=>{
+  const k=el('button','',j+1),level=shade(m.size)
+  k.style.background=colors[level];k.style.color=level>=4?'white':'#112942'
+  k.title=label(i,j+1)+' · '+m.size+'편';k.dataset.pos=i+'-'+(j+1);k.setAttribute('aria-label',k.title)
+  k.onclick=()=>pick(i,j+1,true);grid.append(k)
+ })
+ pick(i,a.findIndex(m=>m.size===max)+1,false)
 }
 year.onchange=()=>{cells=index(DATA.docs.filter(d=>d.modified.startsWith(year.value)));draw()}
-book.onchange=()=>{
- if(book.value==='')return
- const b=+book.value
- if(zone&&zone!==(b<39?1:2)){zone=0;draw()}
- const a=cells[b].map(m=>m.size),max=Math.max(...a)
- if(max){pick(b,a.indexOf(max)+1,false);active.scrollIntoView({block:'nearest',inline:'center',behavior:'instant'})}
- else{out.replaceChildren();hover.textContent=names[b]+' · 인용 표기 없음';active?.setAttribute('aria-pressed','false');grid.children[b-(zone===2?39:0)+1].scrollIntoView({inline:'center',block:'nearest'})}
-}
+book.onchange=()=>{if(book.value!==''&&zone&&zone!==(book.value<39?1:2))zone=0;draw()}
 root.append(el('p','','공개 원고의 장절 표기를 자동으로 읽었습니다. 본문과 인용을 함께 집계하며, 주소가 생략된 구절이나 비표준 표기는 빠지거나 잘못 분류될 수 있습니다.'))
 function hide(){root.hidden=true;tab.setAttribute('aria-selected','false')}
 for(const t of tabs.querySelectorAll('button'))if(t!==tab)t.addEventListener('click',()=>{hide();if(location.hash==='#bible')history.replaceState(null,'','#library')})
